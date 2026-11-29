@@ -1,0 +1,487 @@
+<title>__TITLE__</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column — summary first (result bar, bugs, coverage), then the filterable case list (with videos), then questions and scope. */
+:root {
+  --bg: #f4f5f7; --surface: #ffffff; --sunken: #eceef2; --ink: #15171c; --muted: #5b616d; --line: #dfe2e8;
+  --accent: #c8183a; --pass: #1b8a57; --existing: #8a93a2; --skip: #b7791f; --e2e: #3a68d1; --manual: #7b5bc4; --fail: #c8183a;
+  --pass-bg: #e3f4ea; --skip-bg: #fbf0dc; --e2e-bg: #e5ecfb; --manual-bg: #efe9fa; --existing-bg: #eceef2; --accent-bg: #fbe6ea;
+  --font-body: "IBM Plex Sans Thai", "Noto Sans Thai", "Thonburi", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101216; --surface: #191c22; --sunken: #22262e; --ink: #e7e9ed; --muted: #9ba2ae; --line: #2b3039;
+    --accent: #ff5c74; --pass: #4cc38a; --existing: #7e8796; --skip: #e3a93e; --e2e: #7fa3ff; --manual: #b49cf0; --fail: #ff5c74;
+    --pass-bg: #16301f; --skip-bg: #33280f; --e2e-bg: #182340; --manual-bg: #261d3d; --existing-bg: #22262e; --accent-bg: #3a1720;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101216; --surface: #191c22; --sunken: #22262e; --ink: #e7e9ed; --muted: #9ba2ae; --line: #2b3039;
+  --accent: #ff5c74; --pass: #4cc38a; --existing: #7e8796; --skip: #e3a93e; --e2e: #7fa3ff; --manual: #b49cf0; --fail: #ff5c74;
+  --pass-bg: #16301f; --skip-bg: #33280f; --e2e-bg: #182340; --manual-bg: #261d3d; --existing-bg: #22262e; --accent-bg: #3a1720;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.3; }
+h1 { font-size: clamp(1.6rem, 3.2vw, 2.15rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.25rem; font-weight: 600; }
+h3 { font-size: 1rem; font-weight: 600; }
+p { margin: 0; }
+code { font-family: var(--font-mono); font-size: 0.86em; background: var(--sunken); padding: 0.05em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+.mono { font-family: var(--font-mono); }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.muted { color: var(--muted); }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px; align-items: center; }
+header.no-fig { grid-template-columns: minmax(0, 1fr); }
+header .intro { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.lede { color: var(--muted); max-width: 70ch; overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.85rem; color: var(--muted); }
+.meta b { color: var(--ink); font-weight: 500; }
+figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.design-frame { background: #ffffff; border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+.design-frame img { display: block; width: 100%; height: auto; }
+figcaption { font-size: 0.8rem; color: var(--muted); }
+.summary { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; }
+.summary.one { grid-template-columns: minmax(0, 1fr); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.big .n { font-size: 2.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.stack { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--sunken); }
+.stack span { display: block; height: 100%; }
+.legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; }
+.legend button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 0.9rem; border-radius: 6px; padding: 2px 4px; margin: -2px -4px; }
+.legend button:hover { background: var(--sunken); }
+.legend button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.legend .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.legend .c { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+.checks { display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; border-top: 1px solid var(--line); padding-top: 14px; margin: 0; padding-left: 1.1em; }
+.cov { display: flex; flex-direction: column; gap: 14px; }
+.cov-row { display: flex; flex-direction: column; gap: 5px; }
+.cov-top { display: flex; justify-content: space-between; gap: 12px; font-size: 0.85rem; }
+.cov-top .file { font-family: var(--font-mono); font-size: 0.8rem; overflow-wrap: anywhere; min-width: 0; }
+.cov-top .pct { font-variant-numeric: tabular-nums; font-weight: 600; flex: none; }
+.bar { height: 6px; border-radius: 3px; background: var(--sunken); overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--pass); }
+.bar.warn span { background: var(--skip); }
+.cov-note { font-size: 0.78rem; color: var(--muted); }
+.bug { background: var(--accent-bg); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.bug-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bug ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
+.bug ul ul { margin-top: 4px; }
+.pill { display: inline-flex; align-items: center; gap: 5px; font-size: 0.74rem; font-weight: 600; line-height: 1; padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+.pill.pass { background: var(--pass-bg); color: var(--pass); }
+.pill.skip { background: var(--skip-bg); color: var(--skip); }
+.pill.e2e { background: var(--e2e-bg); color: var(--e2e); }
+.pill.manual { background: var(--manual-bg); color: var(--manual); }
+.pill.existing, .pill.other { background: var(--existing-bg); color: var(--muted); }
+.pill.fail { background: var(--accent-bg); color: var(--fail); }
+.pill.bugtag { background: var(--accent); color: #fff; letter-spacing: 0.06em; }
+.tag { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 2px 6px; white-space: nowrap; }
+.tag.p0 { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.tag.vid { color: var(--e2e); border-color: color-mix(in srgb, var(--e2e) 40%, var(--line)); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 10px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.toolbar input, .toolbar select { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-width: 0; }
+.toolbar input { flex: 1 1 220px; }
+.toolbar input:focus-visible, .toolbar select:focus-visible, .seg button:focus-visible, .linkbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.seg, .vtabs { display: flex; flex-wrap: wrap; gap: 4px; background: var(--sunken); border-radius: 9px; padding: 3px; }
+.vtabs { align-self: flex-start; }
+.seg button, .vtabs button { font: inherit; font-size: 0.82rem; border: 0; background: transparent; color: var(--muted); padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-pressed="true"], .vtabs button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); font-weight: 600; }
+.vtabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.exports { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.xbtn { font: inherit; font-size: 0.82rem; font-weight: 500; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.xbtn:hover { border-color: color-mix(in srgb, var(--ink) 30%, var(--line)); }
+.xbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.xbtn[disabled] { opacity: .55; cursor: progress; }
+.xmsg { font-size: 0.84rem; color: var(--muted); margin-top: -6px; }
+.linkbtn { font: inherit; font-size: 0.82rem; background: none; border: 0; color: var(--muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; padding: 4px; }
+.count { font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.groups { display: flex; flex-direction: column; gap: 24px; }
+.group { display: flex; flex-direction: column; gap: 6px; }
+.group-title { font-size: 0.82rem; font-weight: 600; color: var(--muted); padding-left: 2px; }
+.case { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.case[open] { border-color: color-mix(in srgb, var(--ink) 22%, var(--line)); }
+.case summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 7.6rem minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 14px; }
+.case summary::-webkit-details-marker { display: none; }
+.case summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
+.case .id { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+.case .title { min-width: 0; overflow-wrap: anywhere; }
+.case .chips { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.case.is-skip, .case.is-fail { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.case-body { border-top: 1px solid var(--line); padding: 14px 16px 16px 16px; display: flex; flex-direction: column; gap: 12px; font-size: 0.9rem; }
+.case-body ul, .case-body ol { margin: 0; padding-left: 1.25em; display: flex; flex-direction: column; gap: 4px; }
+.case-body li > ul, .case-body li > ol { margin-top: 4px; }
+.video { display: flex; flex-direction: column; gap: 6px; }
+.video video { display: block; width: 100%; max-width: 720px; aspect-ratio: 1024 / 720; height: auto; border-radius: 8px; border: 1px solid var(--line); background: var(--sunken); }
+.video .cap { font-size: 0.78rem; color: var(--muted); }
+.where { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; background: var(--sunken); border-radius: 8px; padding: 8px 10px; font-size: 0.84rem; }
+.where .lbl { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.where .val { min-width: 0; overflow-wrap: anywhere; }
+.empty { padding: 28px; text-align: center; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; }
+.qlist { display: flex; flex-direction: column; gap: 8px; }
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 10px; font-size: 0.9rem; }
+.q .qid { font-family: var(--font-mono); font-weight: 500; color: var(--muted); }
+.q.open .qid { color: var(--accent); }
+.q .qtext { min-width: 0; overflow-wrap: anywhere; }
+details.fold > summary { cursor: pointer; font-size: 0.9rem; color: var(--muted); padding: 6px 0; }
+details.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+details.fold[open] > summary { margin-bottom: 8px; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.86rem; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; background: var(--sunken); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { min-width: 260px; }
+.plain { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
+footer { font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; overflow-wrap: anywhere; }
+@media (max-width: 820px) {
+  header, .summary, .two { grid-template-columns: minmax(0, 1fr); }
+  .case summary { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .case .chips { justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .case-body { animation: rise .16s ease-out; }
+  @keyframes rise { from { transform: translateY(-3px); opacity: .6; } to { transform: none; opacity: 1; } }
+}
+</style>
+
+<div class="wrap">
+  <header id="top">
+    <div class="intro">
+      <span class="eyebrow" id="eyebrow"></span>
+      <h1 id="h1"></h1>
+      <p class="lede" id="lede"></p>
+      <div class="meta" id="meta"></div>
+    </div>
+    <figure id="fig">
+      <div class="design-frame"><img id="figimg" src="__IMG__" alt="Design reference"></div>
+      <figcaption id="figcap"></figcaption>
+    </figure>
+  </header>
+
+  <section aria-label="สรุปผล">
+    <div class="summary" id="summary">
+      <div class="panel">
+        <div class="big"><span class="n" id="total"></span><span class="muted" id="runline"></span></div>
+        <div class="stack" id="stack" role="img"></div>
+        <div class="legend" id="legend"></div>
+        <ul class="checks" id="checks"></ul>
+      </div>
+      <div class="panel" id="covpanel">
+        <h3>Line coverage ของไฟล์เป้าหมาย</h3>
+        <div class="cov" id="cov"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="bugsec" aria-labelledby="bug-h">
+    <div class="bug">
+      <div class="bug-head"><span class="pill bugtag">BUG</span><h2 id="bug-h">Bug ที่พบ</h2></div>
+      <div id="bug"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="cases-h">
+    <div class="section-head">
+      <h2 id="cases-h">Test cases</h2>
+      <div class="exports">
+        <span class="count" id="count"></span>
+        <button type="button" class="xbtn" id="exp-csv">Export CSV</button>
+        <button type="button" class="xbtn" id="exp-xlsx">Export Excel</button>
+      </div>
+    </div>
+    <p class="xmsg" id="xmsg" role="status" hidden></p>
+    <div class="toolbar" role="search">
+      <input id="q" type="search" placeholder="ค้นหา ID, ชื่อ case หรือชื่อ test" aria-label="ค้นหา test case">
+      <div class="seg" id="seg" role="group" aria-label="กรองตามผล"></div>
+      <select id="prio" aria-label="กรองตาม priority"><option value="">ทุก priority</option><option>P0</option><option>P1</option><option>P2</option></select>
+      <select id="level" aria-label="กรองตามระดับ"><option value="">ทุกระดับ</option></select>
+      <button class="linkbtn" id="expand" type="button">เปิดทั้งหมด</button>
+    </div>
+    <div class="groups" id="groups"></div>
+  </section>
+
+  <section id="qsec" aria-labelledby="qs-h">
+    <div class="section-head"><h2 id="qs-h">คำถามที่ยังเปิด</h2><span class="count" id="qcount"></span></div>
+    <div class="qlist" id="qopen"></div>
+    <details class="fold" id="qresfold"><summary id="qres-sum"></summary><div class="qlist" id="qres"></div></details>
+  </section>
+
+  <section id="e2esec" aria-labelledby="e2e-h"><h2 id="e2e-h">หมายเหตุ E2E</h2><p id="e2e"></p></section>
+
+  <section id="mapsec" aria-labelledby="map-h">
+    <h2 id="map-h">Coverage map</h2>
+    <p class="muted" id="mapnote"></p>
+    <div class="table-wrap"><table><thead><tr><th>Requirement / target</th><th>Cases</th></tr></thead><tbody id="map"></tbody></table></div>
+  </section>
+
+  <div class="two">
+    <section id="oossec" aria-labelledby="oos-h"><h2 id="oos-h">Out of scope</h2><ul class="plain" id="oos"></ul></section>
+    <section id="notessec" aria-labelledby="notes-h"><h2 id="notes-h">หมายเหตุเรื่อง test เดิม</h2><ul class="plain" id="notes"></ul></section>
+  </div>
+
+  <footer id="footer"></footer>
+</div>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+(function () {
+  var D = JSON.parse(document.getElementById("data").textContent);
+  var $ = function (id) { return document.getElementById(id); };
+  var cases = D.cases;
+  var SETS = D.videoSets || [];
+  var RESULTS = [
+    { key: "pass", label: "ผ่าน", color: "var(--pass)" },
+    { key: "fail", label: "ไม่ผ่าน", color: "var(--fail)" },
+    { key: "existing", label: "มี test เดิม (ผ่าน)", color: "var(--existing)" },
+    { key: "skip", label: "skip (bug)", color: "var(--skip)" },
+    { key: "e2e", label: "e2e ยังไม่ได้รัน", color: "var(--e2e)" },
+    { key: "manual", label: "manual", color: "var(--manual)" },
+    { key: "other", label: "อื่น ๆ", color: "var(--existing)" }
+  ];
+  var PILL = { pass: "✓ ผ่าน", fail: "✗ ไม่ผ่าน", existing: "มี test เดิม", skip: "skip · bug", e2e: "e2e-pending", manual: "manual", other: "—" };
+  var count = function (k) { return cases.filter(function (c) { return c.result === k; }).length; };
+  var shownResults = RESULTS.filter(function (r) { return count(r.key) > 0; });
+  var hide = function (id, cond) { if (cond) $(id).hidden = true; };
+
+  // Header
+  var code = (D.meta["Feature code"] || "").replace(/<[^>]+>/g, "");
+  $("eyebrow").textContent = "Test report" + (code ? " · TC-" + code : "");
+  $("h1").innerHTML = D.title;
+  $("lede").innerHTML = D.meta.Source || "";
+  var meta = [];
+  if (D.meta.Status) meta.push("<span>สถานะ <b>" + D.meta.Status + "</b> " + (D.meta.Approved || "") + "</span>");
+  if (D.runMeta.Zone) meta.push("<span>Zone <b>" + D.runMeta.Zone + "</b></span>");
+  if (D.runMeta.Branch) meta.push("<span>Branch " + D.runMeta.Branch + "</span>");
+  if (D.meta.Stack) meta.push("<span>Stack <b>" + D.meta.Stack + "</b></span>");
+  $("meta").innerHTML = meta.join("");
+  if (!D.figure) { $("fig").hidden = true; $("top").classList.add("no-fig"); }
+  else { $("figcap").innerHTML = D.figure.caption || ""; $("figimg").alt = D.figure.alt || "Design reference"; }
+
+  // Summary
+  $("total").textContent = cases.length;
+  $("runline").textContent = "test case" + (D.runMeta["วันที่รัน"] ? " · รันเมื่อ " + D.runMeta["วันที่รัน"].replace(/<[^>]+>/g, "") : "");
+  $("stack").setAttribute("aria-label", shownResults.map(function (r) { return r.label + " " + count(r.key); }).join(", "));
+  $("stack").innerHTML = shownResults.map(function (r) { return '<span style="width:' + (count(r.key) / cases.length * 100) + '%;background:' + r.color + '"></span>'; }).join("");
+  $("legend").innerHTML = shownResults.map(function (r) { return '<button type="button" data-r="' + r.key + '"><span class="sw" style="background:' + r.color + '"></span>' + r.label + '<span class="c">' + count(r.key) + "</span></button>"; }).join("");
+  $("legend").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; setResult(b.dataset.r); $("cases-h").scrollIntoView({ behavior: "smooth", block: "start" }); });
+  var checks = (D.summary || []).slice();
+  SETS.forEach(function (s) { checks.push("วิดีโอ " + s.label + ": " + s.ids.length + " case (กดที่ case เพื่อดู)"); });
+  $("checks").innerHTML = checks.map(function (x) { return "<li>" + x + "</li>"; }).join("");
+  hide("checks", !checks.length);
+  $("cov").innerHTML = (D.coverage || []).map(function (c) {
+    return '<div class="cov-row"><div class="cov-top"><span class="file">' + c.file + '</span><span class="pct">' + c.pct + '%</span></div>' +
+      '<div class="bar' + (c.pct < 90 ? " warn" : "") + '"><span style="width:' + c.pct + '%"></span></div>' + (c.note ? '<div class="cov-note">' + c.note + "</div>" : "") + "</div>";
+  }).join("");
+  if (!(D.coverage || []).length) { $("covpanel").hidden = true; $("summary").classList.add("one"); }
+  $("bug").innerHTML = D.bugHtml || "";
+  hide("bugsec", !D.bugHtml);
+
+  // Filters
+  var state = { result: "", prio: "", level: "", q: "" };
+  var segs = [{ key: "", label: "ทั้งหมด" }].concat(shownResults.map(function (r) { return { key: r.key, label: r.label }; }));
+  $("seg").innerHTML = segs.map(function (s) { return '<button type="button" data-r="' + s.key + '" aria-pressed="' + (s.key === "") + '">' + s.label + "</button>"; }).join("");
+  $("seg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) setResult(b.dataset.r); });
+  var levels = []; cases.forEach(function (c) { if (levels.indexOf(c.level) < 0) levels.push(c.level); });
+  $("level").innerHTML += levels.map(function (l) { return "<option>" + l + "</option>"; }).join("");
+  function setResult(k) { state.result = k; Array.prototype.forEach.call($("seg").children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.r === k)); }); render(); }
+  $("q").addEventListener("input", function (e) { state.q = e.target.value.trim().toLowerCase(); render(); });
+  $("prio").addEventListener("change", function (e) { state.prio = e.target.value; render(); });
+  $("level").addEventListener("change", function (e) { state.level = e.target.value; render(); });
+  var allOpen = false;
+  $("expand").addEventListener("click", function () { allOpen = !allOpen; document.querySelectorAll("#groups details").forEach(function (d) { d.open = allOpen; }); this.textContent = allOpen ? "ปิดทั้งหมด" : "เปิดทั้งหมด"; });
+  var textOf = function (html) { var t = document.createElement("div"); t.innerHTML = html || ""; return t.textContent; };
+  cases.forEach(function (c) { c._search = (c.id + " " + textOf(c.title) + " " + textOf(c.where) + " " + textOf(c.detail)).toLowerCase(); });
+
+  // Videos: one tab per video set that has this case; attached only when the case opens.
+  function srcsFor(id) {
+    return SETS.filter(function (s) { return s.ids.indexOf(id) !== -1; }).map(function (s) { return { label: s.label, cap: s.caption || "", src: s.dir + "/" + s.files[id] }; });
+  }
+  function showVideo(box, i) {
+    var s = JSON.parse(decodeURIComponent(box.getAttribute("data-srcs")))[i];
+    var v = box.querySelector("video");
+    if (!v) { v = document.createElement("video"); v.controls = true; v.preload = "metadata"; v.playsInline = true; v.muted = true; box.insertBefore(v, box.querySelector(".cap")); }
+    v.src = s.src + "#t=0.3"; box.querySelector(".cap").textContent = s.cap;
+    Array.prototype.forEach.call(box.querySelectorAll(".vtabs button"), function (b) { b.setAttribute("aria-pressed", String(Number(b.dataset.i) === i)); });
+  }
+  document.addEventListener("toggle", function (e) {
+    var d = e.target; if (!d.classList || !d.classList.contains("case") || !d.open) return;
+    var box = d.querySelector(".video[data-srcs]"); if (box && !box.querySelector("video")) showVideo(box, 0);
+  }, true);
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".vtabs button"); if (b) showVideo(b.closest(".video"), Number(b.dataset.i)); });
+
+  function caseHtml(c) {
+    var srcs = srcsFor(c.id);
+    var tags = SETS.filter(function (s) { return s.ids.indexOf(c.id) !== -1; }).map(function (s) { return '<span class="tag vid">▶ ' + (s.short || s.label) + "</span>"; }).join("");
+    var video = srcs.length ? '<div class="video" data-srcs="' + encodeURIComponent(JSON.stringify(srcs)) + '">' + (srcs.length > 1 ? '<div class="vtabs">' + srcs.map(function (s, i) { return '<button type="button" data-i="' + i + '" aria-pressed="' + (i === 0) + '">' + s.label + "</button>"; }).join("") + "</div>" : "") + '<div class="cap">' + srcs[0].cap + "</div></div>" : "";
+    var where = c.where ? '<div class="where"><span class="lbl">Test</span><span class="val">' + c.where + "</span></div>" : "";
+    return '<details class="case is-' + c.result + '" id="' + c.id + '"><summary><span class="id">' + c.id + '</span><span class="title">' + c.title + '</span>' +
+      '<span class="chips">' + tags + '<span class="tag">' + c.level + '</span><span class="tag' + (c.priority === "P0" ? " p0" : "") + '">' + c.priority + "</span>" +
+      (c.status === "modify" ? '<span class="tag">modify</span>' : "") + '<span class="pill ' + c.result + '">' + (PILL[c.result] || c.result) + "</span></span></summary>" +
+      '<div class="case-body">' + video + where + (c.detail || "") + "</div></details>";
+  }
+  function render() {
+    var shown = cases.filter(function (c) { return (!state.result || c.result === state.result) && (!state.prio || c.priority === state.prio) && (!state.level || c.level === state.level) && (!state.q || c._search.indexOf(state.q) !== -1); });
+    $("count").textContent = "แสดง " + shown.length + " จาก " + cases.length + " case";
+    if (!shown.length) { $("groups").innerHTML = '<div class="empty">ไม่มี case ที่ตรงกับตัวกรอง ลองล้างคำค้นหรือเลือก "ทั้งหมด"</div>'; return; }
+    var order = [], by = {};
+    shown.forEach(function (c) { var g = c.group || "Test cases"; if (!by[g]) { by[g] = []; order.push(g); } by[g].push(c); });
+    $("groups").innerHTML = order.map(function (g) { return '<div class="group"><div class="group-title">' + g + " · " + by[g].length + "</div>" + by[g].map(caseHtml).join("") + "</div>"; }).join("");
+    if (allOpen) document.querySelectorAll("#groups details").forEach(function (d) { d.open = true; });
+  }
+  render();
+
+  // Questions, scope, map
+  var qHtml = function (q) { return '<div class="q ' + q.state + '"><span class="qid">' + q.id + '</span><span class="qtext">' + q.html + "</span></div>"; };
+  var open = D.questions.filter(function (q) { return q.state !== "resolved"; });
+  var res = D.questions.filter(function (q) { return q.state === "resolved"; });
+  $("qcount").textContent = open.length + " ข้อยังเปิด" + (res.length ? " · " + res.length + " ข้อตอบแล้ว" : "");
+  $("qopen").innerHTML = open.map(qHtml).join("");
+  $("qres-sum").textContent = "ดูคำถามที่ตอบแล้ว (" + res.length + " ข้อ)";
+  $("qres").innerHTML = res.map(qHtml).join("");
+  hide("qresfold", !res.length); hide("qsec", !D.questions.length);
+  $("e2e").innerHTML = D.e2eNote || ""; hide("e2esec", !D.e2eNote);
+  $("mapnote").innerHTML = D.coverageNote || ""; hide("mapnote", !D.coverageNote);
+  $("map").innerHTML = D.coverageMap.map(function (r) { return "<tr><td>" + r.req + "</td><td>" + r.ids + "</td></tr>"; }).join(""); hide("mapsec", !D.coverageMap.length);
+  $("oos").innerHTML = D.outOfScope.map(function (x) { return "<li>" + x + "</li>"; }).join(""); hide("oossec", !D.outOfScope.length);
+  $("notes").innerHTML = D.notes.map(function (x) { return "<li>" + x + "</li>"; }).join(""); hide("notessec", !D.notes.length);
+  $("footer").innerHTML = "ที่มา: <code>" + (D.sourceDoc || "test_cases/") + "</code>" + (D.runMeta["ไฟล์ test"] ? " · ไฟล์ test: " + D.runMeta["ไฟล์ test"] : "");
+
+  function openHash() {
+    var id = decodeURIComponent(location.hash.slice(1)); if (!/^TC-/.test(id)) return;
+    var el = document.getElementById(id);
+    if (!el) { $("q").value = ""; $("prio").value = ""; $("level").value = ""; state = { result: "", prio: "", level: "", q: "" }; setResult(""); el = document.getElementById(id); }
+    if (el) { el.open = true; el.scrollIntoView({ block: "center" }); }
+  }
+  window.addEventListener("hashchange", openHash); openHash();
+
+  // ---------- Export: CSV and Excel (.xlsx) ----------
+  var RESULT_TEXT = { pass: "ผ่าน", fail: "ไม่ผ่าน", existing: "มี test เดิม (ผ่าน)", skip: "skip (bug)", e2e: "e2e-pending", manual: "manual", other: "-" };
+  var FIELDS = ["Target", "Precondition", "Steps", "Expected", "Requirement", "Existing test", "Why modify", "Change"];
+  function liText(li) {
+    var parts = [];
+    li.childNodes.forEach(function (n) {
+      if (n.nodeType === 1 && (n.tagName === "UL" || n.tagName === "OL")) {
+        Array.prototype.forEach.call(n.children, function (sub, i) { parts.push("\n" + (n.tagName === "OL" ? (i + 1) + ". " : "- ") + liText(sub).trim()); });
+      } else parts.push(n.textContent);
+    });
+    return parts.join("");
+  }
+  function fieldsOf(c) {
+    var box = document.createElement("div"); box.innerHTML = c.detail || ""; var out = {};
+    var top = box.querySelector("ul"); if (!top) return out;
+    Array.prototype.forEach.call(top.children, function (li) {
+      var s = li.querySelector("strong"); if (!s) return;
+      var key = s.textContent.replace(/:\s*$/, "").trim();
+      out[key] = liText(li).replace(s.textContent, "").trim();
+    });
+    return out;
+  }
+  function caseRows() {
+    var head = ["ID", "Group", "Title", "Level", "Category", "Priority", "Status", "Result", "Test location"].concat(FIELDS).concat(["Videos"]);
+    var rows = cases.map(function (c) {
+      var f = fieldsOf(c);
+      var vids = SETS.filter(function (s) { return s.ids.indexOf(c.id) !== -1; }).map(function (s) { return s.short || s.label; }).join(", ");
+      return [c.id, c.group || "", textOf(c.title), c.level, c.category, c.priority, c.status, RESULT_TEXT[c.result] || c.result, textOf(c.where)]
+        .concat(FIELDS.map(function (k) { return f[k] || ""; })).concat([vids]);
+    });
+    return [head].concat(rows);
+  }
+  function questionRows() {
+    return [["ID", "State", "Question"]].concat(D.questions.map(function (q) { return [q.id, q.state, textOf(q.html)]; }));
+  }
+  function infoRows() {
+    var rows = [["Field", "Value"], ["Report", textOf(D.title)]];
+    Object.keys(D.meta).forEach(function (k) { rows.push([k, textOf(D.meta[k])]); });
+    Object.keys(D.runMeta).forEach(function (k) { rows.push([k, textOf(D.runMeta[k])]); });
+    shownResults.forEach(function (r) { rows.push(["Result: " + r.label, String(count(r.key))]); });
+    (D.summary || []).forEach(function (s) { rows.push(["Summary", textOf(s)]); });
+    (D.coverage || []).forEach(function (c) { rows.push(["Coverage " + c.file, c.pct + "%"]); });
+    if (D.bugHtml) rows.push(["Bugs", textOf(D.bugHtml)]);
+    return rows;
+  }
+  function toCsv(rows) {
+    return "﻿" + rows.map(function (r) {
+      return r.map(function (v) { v = String(v == null ? "" : v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",");
+    }).join("\r\n");
+  }
+  // Minimal .xlsx writer: inline strings, bold header, wrapped cells, stored (uncompressed) zip.
+  var CRC = (function () { var t = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b) { var c = 0xffffffff; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+  function zip(files) {
+    var enc = new TextEncoder(), chunks = [], central = [], offset = 0;
+    var u16 = function (v) { return [v & 255, (v >>> 8) & 255]; }, u32 = function (v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; };
+    files.forEach(function (f) {
+      var name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+      var common = [].concat(u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
+      var local = new Uint8Array([].concat(u32(0x04034b50), common));
+      chunks.push(local, name, data);
+      central.push(new Uint8Array([].concat(u32(0x02014b50), u16(20), common, u16(0), u16(0), u16(0), u32(0), u32(offset))), name);
+      offset += local.length + name.length + data.length;
+    });
+    var csize = central.reduce(function (s, a) { return s + a.length; }, 0);
+    var end = new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(csize), u32(offset), u16(0)));
+    return new Blob(chunks.concat(central, [end]), { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  }
+  function xmlEsc(s) { return String(s == null ? "" : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function colName(i) { var s = ""; i++; while (i) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+  function sheetXml(rows, widths) {
+    var cols = "<cols>" + rows[0].map(function (_, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (widths[i] || 18) + '" customWidth="1"/>'; }).join("") + "</cols>";
+    var body = rows.map(function (r, ri) {
+      return '<row r="' + (ri + 1) + '">' + r.map(function (v, ci) { return '<c r="' + colName(ci) + (ri + 1) + '" t="inlineStr" s="' + (ri === 0 ? 1 : 2) + '"><is><t xml:space="preserve">' + xmlEsc(v) + "</t></is></c>"; }).join("") + "</row>";
+    }).join("");
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' + cols + "<sheetData>" + body + '</sheetData><autoFilter ref="A1:' + colName(rows[0].length - 1) + rows.length + '"/></worksheet>';
+  }
+  function toXlsx(sheets) {
+    var files = [
+      { name: "[Content_Types].xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map(function (_, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join("") + "</Types>" },
+      { name: "_rels/.rels", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { name: "xl/workbook.xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map(function (s, i) { return '<sheet name="' + xmlEsc(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join("") + "</sheets></workbook>" },
+      { name: "xl/_rels/workbook.xml.rels", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map(function (_, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join("") + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+      { name: "xl/styles.xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Tahoma"/></font><font><b/><sz val="11"/><name val="Tahoma"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFECEEF2"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"><alignment vertical="top" wrapText="1"/></xf><xf applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs></styleSheet>' },
+    ];
+    sheets.forEach(function (s, i) { files.push({ name: "xl/worksheets/sheet" + (i + 1) + ".xml", data: sheetXml(s.rows, s.widths || []) }); });
+    return zip(files);
+  }
+  // Save: the viewer's `downloads` capability inside claude.ai; a plain browser download when opened as a local file.
+  var downloadsP = window.claude && window.claude.use ? window.claude.use("downloads").catch(function () { return null; }) : Promise.resolve(null);
+  var slug = (D.sourceDoc || "test-cases").split("/").pop().replace(/\.md$/, "") || "test-cases";
+  function msg(text) { $("xmsg").textContent = text; $("xmsg").hidden = !text; }
+  async function save(filename, blob, btn) {
+    btn.disabled = true; msg("");
+    try {
+      var dl = await downloadsP;
+      if (dl) { await dl.save({ filename: filename, data: blob }); msg("บันทึก " + filename + " แล้ว"); return; }
+      if (window.claude) { msg("หน้านี้บันทึกไฟล์ไม่ได้ในมุมมองนี้ ลองเปิดหน้าใน claude.ai บนเบราว์เซอร์"); return; }
+      var url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      msg("ดาวน์โหลด " + filename + " แล้ว");
+    } catch (e) {
+      var code = e && e.code;
+      msg(code === "declined" ? "ยกเลิกการบันทึกไฟล์" : code === "rate_limited" ? "มีหน้าต่างบันทึกไฟล์เปิดอยู่ ลองอีกครั้งในอีกสักครู่" : "บันทึกไฟล์ไม่สำเร็จ (" + (code || "error") + ")");
+    } finally { btn.disabled = false; }
+  }
+  $("exp-csv").addEventListener("click", function () { save(slug + ".csv", new Blob([toCsv(caseRows())], { type: "text/csv" }), this); });
+  $("exp-xlsx").addEventListener("click", function () {
+    var widths = [16, 22, 44, 11, 11, 9, 10, 16, 44, 30, 40, 50, 50, 14, 40, 40, 40, 12];
+    save(slug + ".xlsx", toXlsx([
+      { name: "Test cases", rows: caseRows(), widths: widths },
+      { name: "Open questions", rows: questionRows(), widths: [8, 10, 120] },
+      { name: "Info", rows: infoRows(), widths: [32, 100] },
+    ]), this);
+  });
+})();
+</script>
