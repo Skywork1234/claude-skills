@@ -24,3 +24,9 @@ git push -u origin main
 
 - After creating/editing a skill: `cd ~/.claude/skills && git add . && git commit -m "..." && git push`
 - On another machine: `cd ~/.claude/skills && git pull`
+
+## Skills
+
+| Skill | What it does |
+|---|---|
+| [`testcase-to-robot`](testcase-to-robot/README.md) | Turns plain-language test cases (chat, Excel/CSV, documents) into Robot Framework + Appium tests that fit your QA repo, runs them, and opens a PR. Built for testers who don't write code. Thai guide inside. |

@@ -1,0 +1,40 @@
+# .claude/qa-skill.yaml — team config for the testcase-to-robot skill.
+# Lives in the QA test repository (not in the skill), so team-specific
+# details stay inside the team's own repository.
+# Per-person values (e.g. SSO/AWS profile) go in ~/.claude/qa-skill.local.yaml instead.
+
+repo:
+  tests_dir: tests              # where test suites live
+  resources_dir: resources      # shared keywords / locators
+  variables_file: null          # e.g. resources/variables.robot (non-secret test data)
+  results_dir: results          # where run output goes (should be git-ignored)
+  test_file_pattern: "{ticket}_{topic}.robot"   # how new suite files are named
+  test_name_language: auto      # th | en | auto (copy existing tests)
+
+run:
+  # Command to run tests. {tests} is replaced with the file(s) or filter to run.
+  command: "robot --outputdir {results} {tests}"
+  appium_url: "http://127.0.0.1:4723"
+  platform: android             # android | ios
+
+secrets:
+  # Names of environment variables the tests read secrets from. Never commit values.
+  env_vars: []                  # e.g. [QA_USERNAME, QA_PASSWORD]
+  local_file: null              # e.g. resources/secrets.local.robot (must be in .gitignore)
+
+git:
+  pr_target: develop
+  branch_pattern: "qa/{ticket}-{slug}"
+  # Command to open a pull request. Placeholders: {repo} {branch} {target} {title} {description} {profile} {region}
+  # Examples:
+  #   GitHub:      gh pr create --base {target} --head {branch} --title "{title}" --body "{description}"
+  #   CodeCommit:  aws codecommit create-pull-request --title "{title}" --description "{description}" --targets repositoryName={repo},sourceReference={branch},destinationReference={target} --region {region} --profile {profile} --no-cli-pager
+  pr_command: null
+  repository_name: null
+  region: null
+
+tickets:
+  system: null                  # jira | none
+  project_key: null             # e.g. ABC
+  bug_title_format: "[Bug] - {screen} : {summary}"
+  labels: []
